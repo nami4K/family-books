@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <script>window.FB_SDK_BASE="./vendor/firebase/";</script>
-<script src="firebase-config.js?v=832aba06"></script>
+<script src="firebase-config.js?v=edcf098f"></script>
 </head>
 <body>
 <style>
@@ -198,9 +198,11 @@ h1,h2,h3{font-family:var(--f-disp);font-weight:400;margin:0;text-wrap:balance}
 .btn.danger{background:var(--pink);color:var(--danger)}
 .btn.ghost{background:none;color:var(--muted)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.fab{position:fixed;z-index:15;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.fab .btn{box-shadow:0 8px 22px rgba(90,60,200,.25);padding:14px 20px;border-radius:999px;font-size:15px}
-.fab .btn:not(.primary){background:var(--yellow);color:var(--yellow-ink);box-shadow:0 8px 22px rgba(160,120,0,.18)}
+.fab{position:fixed;z-index:15;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:12px}
+.fab-btn{width:54px;height:54px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(90,60,200,.32)}
+.fab-btn svg{width:26px;height:26px}
+.fab-btn.sub{width:44px;height:44px;background:var(--yellow);color:var(--yellow-ink);box-shadow:0 5px 14px rgba(160,120,0,.25)}
+.fab-btn.sub svg{width:22px;height:22px}
 
 /* 탭바 */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
@@ -439,6 +441,7 @@ const ICON={
   sets:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="4.5" height="15" rx="1.2" fill="currentColor" fill-opacity=".2"/><rect x="8.5" y="5" width="4.5" height="15" rx="1.2"/><rect x="14" y="5" width="4.5" height="15" rx="1.2" fill="currentColor" fill-opacity=".2"/><path d="M2.5 20.5h19"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   favstar:'<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z" fill="#FFC93C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z" fill="currentColor" fill-opacity=".15"/><circle cx="12" cy="13" r="3.4"/></svg>',
   medal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 2.5 6M16 3l-2.5 6"/><circle cx="12" cy="15" r="6" fill="currentColor" fill-opacity=".2"/><path d="m12 12.3.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg>',
   chev:'<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
@@ -667,8 +670,8 @@ function view(){
       ${isParent()&&S.tab==='shelf'&&S.books.length>=5&&(!S.fam.lastBackupAt||diffDays(today(),S.fam.lastBackupAt)>30)?`<div class="banner" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>${S.fam.lastBackupAt?'마지막 백업이 한 달이 넘었어요.':'아직 백업한 적이 없어요.'} 한 달에 한 번 백업 파일을 저장해 두세요.</span><button class="btn sm" data-act="settings" style="background:#fff">백업하러 가기</button></div>`:''}
       ${body}
     </main>
-    ${S.tab==='prep'?`<div class="fab"><button class="btn primary" data-act="prep-add">+ 미리 담기</button></div>`:''}
-    ${S.tab==='shelf'?`<div class="fab">${isParent()&&kids().length?`<button class="btn" data-act="ask">빌려와 줘 문자</button>`:''}${isParent()?`<button class="btn primary" data-act="add">+ 책 추가</button>`:canKidAdd()?`<button class="btn primary" data-act="add">+ 읽는 책 넣기</button>`:''}</div>`:''}
+    ${S.tab==='prep'?`<div class="fab"><button class="fab-btn" data-act="prep-add" aria-label="미리 담기" title="미리 담기">${ICON.plus}</button></div>`:''}
+    ${S.tab==='shelf'?`<div class="fab">${isParent()&&kids().length?`<button class="fab-btn sub" data-act="ask" aria-label="빌려와 줘 문자" title="빌려와 줘 문자">${ICON.book}</button>`:''}${isParent()?`<button class="fab-btn" data-act="add" aria-label="책 추가" title="책 추가">${ICON.plus}</button>`:canKidAdd()?`<button class="fab-btn" data-act="add" aria-label="읽는 책 넣기" title="읽는 책 넣기">${ICON.plus}</button>`:''}</div>`:''}
     <nav class="tabbar"><div class="tabbar-in" style="--n:${tabs.length}">${tabs.map(([k,l,ic])=>`<button data-act="tab" data-id="${k}" ${S.tab===k?'aria-current="page"':''}>${ic}${l}</button>`).join('')}</div></nav>`;
 }
 function viewbar(withAll=true){
@@ -803,7 +806,7 @@ function prepView(){
     <button class="btn sm danger" data-act="prep-del" ${n?'':'disabled'}>${S.prepDelArmed?'정말 지울까요?':'지우기'}</button>
   </div>
   ${list.length?`<div class="list" style="margin-top:12px">${list.map(b=>`<div class="prow"><input type="checkbox" data-prepsel="${esc(b.id)}" ${S.prepSel.has(b.id)?'checked':''} aria-label="${esc(b.title)} 고르기"><div class="mini">${coverHTML(b)}</div><button class="t" data-act="open" data-id="${esc(b.id)}"><b>${esc(b.title)}</b><span>${esc(libLabel(b))}${b.callNo?` · <span class="mono">${esc(b.callNo)}</span>`:''}${b.availability?' · '+esc(b.availability):''}</span></button></div>`).join('')}</div>`
-  :`<div class="empty"><b>${esc(who?.name||'')}에게 담아 둔 책이 없어요</b><span>'+ 미리 담기'를 누르고 도서관 검색 결과를 붙여넣으세요. '저장하고 하나 더'로 계속 담을 수 있어요.</span></div>`}`;
+  :`<div class="empty"><b>${esc(who?.name||'')}에게 담아 둔 책이 없어요</b><span>오른쪽 아래 + 버튼을 누르고 도서관 검색 결과를 붙여넣으세요. '저장하고 하나 더'로 계속 담을 수 있어요.</span></div>`}`;
 }
 
 function famView(){
