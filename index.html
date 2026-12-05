@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <script>window.FB_SDK_BASE="./vendor/firebase/";</script>
-<script src="firebase-config.js?v=e66c1aa2"></script>
+<script src="firebase-config.js?v=832aba06"></script>
 </head>
 <body>
 <style>
@@ -615,6 +615,7 @@ const isHome=b=>(libOf(b)?.type||b.libType)==='home';
 const onLoan=b=>!!(b.loan&&!b.loan.returned&&b.loan.due);
 const viewIds=()=>isParent()?(S.view!=='all'&&memberOf(S.view)?[S.view]:S.members.map(m=>m.id)):[S.me];
 const kids=()=>S.members.filter(m=>m.role==='kid');
+const canKidAdd=()=>{const m=me();return !!(m&&m.role==='kid'&&m.canAdd)};
 const libLabel=b=>b.libName||libOf(b)?.name||'';
 const seriesOf=b=>b&&b.seriesId?S.series.find(x=>x.id===b.seriesId):null;
 const shown=b=>!b.hidden;
@@ -667,7 +668,7 @@ function view(){
       ${body}
     </main>
     ${S.tab==='prep'?`<div class="fab"><button class="btn primary" data-act="prep-add">+ 미리 담기</button></div>`:''}
-    ${S.tab==='shelf'?`<div class="fab">${isParent()&&kids().length?`<button class="btn" data-act="ask">빌려와 줘 문자</button>`:''}${isParent()?`<button class="btn primary" data-act="add">+ 책 추가</button>`:''}</div>`:''}
+    ${S.tab==='shelf'?`<div class="fab">${isParent()&&kids().length?`<button class="btn" data-act="ask">빌려와 줘 문자</button>`:''}${isParent()?`<button class="btn primary" data-act="add">+ 책 추가</button>`:canKidAdd()?`<button class="btn primary" data-act="add">+ 읽는 책 넣기</button>`:''}</div>`:''}
     <nav class="tabbar"><div class="tabbar-in" style="--n:${tabs.length}">${tabs.map(([k,l,ic])=>`<button data-act="tab" data-id="${k}" ${S.tab===k?'aria-current="page"':''}>${ic}${l}</button>`).join('')}</div></nav>`;
 }
 function viewbar(withAll=true){
@@ -730,7 +731,7 @@ function shelfView(){
         <div class="cover">${coverHTML(b)}${owner(b)}${onLoan(b)?dueStamp(b):b.status==='done'?`<span class="stamp read">다 읽음 ${md(b.doneAt)}</span>`:''}</div>
         <div class="meta"><b>${esc(b.title)}</b><span>${seriesOf(b)?esc(seriesOf(b).name)+' '+esc(b.seriesNo||'')+'번':esc(b.author||'')+(b.author&&libLabel(b)?' · ':'')+esc(libLabel(b))}</span><span class="pill ${esc(b.status||'want')}">${statusLabel(b)}</span></div>
       </button>`).join('')}</div>`
-    :`<div class="empty">${all.length?'조건에 맞는 책이 없어요.':(isParent()?`<b>아직 책장이 비어 있어요</b><span>도서관 검색 결과를 붙여넣거나 집에 있는 책을 추가해 보세요.</span><button class="btn primary" data-act="add">+ 첫 책 추가하기</button>`:`<b>아직 책장이 비어 있어요</b><span>엄마·아빠가 책을 넣어 주면 여기에 보여요.</span>`)}</div>`}
+    :`<div class="empty">${all.length?'조건에 맞는 책이 없어요.':(isParent()?`<b>아직 책장이 비어 있어요</b><span>도서관 검색 결과를 붙여넣거나 집에 있는 책을 추가해 보세요.</span><button class="btn primary" data-act="add">+ 첫 책 추가하기</button>`:(canKidAdd()?`<b>아직 책장이 비어 있어요</b><span>읽고 있는 책을 직접 넣어 보세요.</span><button class="btn primary" data-act="add">+ 읽는 책 넣기</button>`:`<b>아직 책장이 비어 있어요</b><span>엄마·아빠가 책을 넣어 주면 여기에 보여요.</span>`))}</div>`}
   </section>`;
 }
 
@@ -868,6 +869,7 @@ function restoreSession(){
     if(d.tab&&d.tab!==S.tab){S.tab=d.tab;render()}
     if(d.kind==='book'){openBook(d.id||null,d.preset||null,d);toast('작성하던 내용을 되살렸어요');return}
     if(d.kind==='series'){openSeriesForm(null,d);toast('작성하던 내용을 되살렸어요');return}
+    if(d.kind==='kid'&&canKidAdd()){openKidAdd(d);toast('쓰던 내용을 되살렸어요');return}
   }
   const l=Last.get();
   if(l&&l.code===S.code&&l.kind==='series'&&S.series.some(x=>x.id===l.id)&&$('#sheetWrap').hidden) openSeries(l.id,l.cur);
@@ -921,6 +923,7 @@ function openBook(id,preset,draft){
     ${quick}
     ${!b&&parent?`<div class="f" style="display:grid;gap:6px;font-size:13px;color:var(--muted)">누구 책장에 넣을까요? (여러 명 골라도 돼요)<div class="viewbar" style="padding:0;flex-wrap:wrap">${S.members.map(m=>`<button type="button" class="chip" data-tg="${esc(m.id)}" aria-pressed="${targets.has(m.id)}"><span class="dot" style="${cv(m.color)}"></span>${esc(m.name)}</button>`).join('')}</div></div>`:''}
     ${parent?`<label class="check" style="background:var(--yellow);border-radius:14px;padding:10px 12px"><input type="checkbox" id="f-hidden" ${hiddenOn?'checked':''}> 담아두기 (아이 화면에는 아직 안 보여요)</label>`:''}
+    ${b?.kidAdded?`<p class="draft-note" style="background:var(--yellow);color:#5e4700">${esc(memberOf(b.addedBy)?.name||'아이')}${josa(memberOf(b.addedBy)?.name||'아이','이','가')} 직접 넣은 책이에요.</p>`:''}
     ${seriesOf(b)?`<p class="note">전집 '${esc(seriesOf(b).name)}' ${b.seriesNo?b.seriesNo+'번':''}</p>`:''}
     ${b&&parent?`<label class="f">누구 책인가요<select id="f-member">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===b.memberId?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>`:''}
     ${canEdit?`<div class="paste"><div class="ttl">${ib('clip','sky')}도서관 검색 결과 붙여넣기</div><p>도서관 홈페이지의 책 정보를 통째로 복사해 붙여넣으면 칸이 자동으로 채워져요. 표 모양, '저자: …' 모양 둘 다 돼요.</p><textarea id="f-paste" placeholder="예) 하하 자매 떡집   도서관명 소장위치 청구기호 …&#10;또는) 저자: 김리리 지음;김이랑 그림 출판사: 비룡소 …"></textarea><div class="actions"><button type="button" class="btn sm primary" id="do-parse">칸 채우기</button><span class="note" id="parse-msg"></span></div></div>`:''}
@@ -1035,6 +1038,80 @@ function openBook(id,preset,draft){
         if(more) openBook(null,{memberIds:who,hidden:data.hidden,libId}); else closeSheet();
         if(!b&&!more&&data.hidden&&S.tab!=='prep'){}
       }
+    });
+  });
+}
+
+/* 아이용: 읽는 책 넣기 */
+function openKidAdd(draft){
+  if(!canKidAdd())return;
+  let cover=safeImg(draft?.cover)||'';let status=draft?.status||'reading';
+  const home=S.libs.find(l=>l.type==='home');
+  openSheet(`<div class="sheet-h"><h2>읽는 책 넣기</h2><button class="icon-btn" data-act="close-sheet" aria-label="닫기">${ICON.x}</button></div>
+  <form class="form" id="k-form">
+    <label class="f">전집 책이에요?<select id="k-series"><option value="">아니요, 한 권짜리 책이에요</option>${S.series.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}<option value="__new">+ 새 전집 이름 쓰기</option></select></label>
+    <div class="row2" id="k-serrow" hidden><label class="f" id="k-newwrap" hidden>새 전집 이름<input id="k-newname" autocomplete="off"></label><label class="f">몇 번 책이에요?<input id="k-no" type="number" inputmode="numeric" min="1" max="999"></label></div>
+    <label class="f">책 제목 *<input id="k-title" autocomplete="off" placeholder="표지에 있는 제목을 써요"></label>
+    <div id="k-sugg" class="list" style="margin:0"></div>
+    <div class="cover-pick"><div class="prev" id="k-prev">${cover?`<img src="${cover}" alt="표지">`:'표지<br>사진'}</div><div class="btns"><label class="btn sm file-btn">표지 사진 넣기<input type="file" id="k-cover" accept="image/*"></label><span class="note">없어도 괜찮아요</span></div></div>
+    <label class="f">어디 책이에요?<select id="k-lib">${S.libs.map(l=>`<option value="${esc(l.id)}" ${l.id===home?.id?'selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
+    <div class="f">지금 어때요?<div class="seg" id="k-st">${[['reading','읽는 중'],['done','다 읽었어요']].map(([k,l])=>`<button type="button" data-st="${k}" aria-pressed="${status===k}">${l}</button>`).join('')}</div></div>
+    <p class="err" id="k-err" hidden></p>
+    <div class="sheet-foot"><button type="button" class="btn" data-act="close-sheet">닫기</button><button type="submit" class="btn primary" id="k-save">넣기</button></div>
+  </form>`,root=>{
+    const f=k=>root.querySelector('#'+k);
+    const saveDraft=()=>{if(document.body.contains(f('k-form')))Draft.put({kind:'kid',tab:S.tab,code:S.code,me:S.me,fields:formFields(root),cover,status})};
+    const sibling=()=>{const sid=f('k-series').value,no=parseInt(f('k-no').value,10);if(!sid||sid==='__new'||!no)return null;return S.books.find(b=>b.seriesId===sid&&+b.seriesNo===no)||null};
+    const showCover=()=>{const sb=sibling();const u=cover||safeImg(sb?.cover);f('k-prev').innerHTML=u?`<img src="${u}" alt="표지">`:'표지<br>사진'};
+    const syncSeries=()=>{const v=f('k-series').value;f('k-serrow').hidden=!v;f('k-newwrap').hidden=v!=='__new';
+      const sb=sibling();if(sb&&(!f('k-title').value.trim()||f('k-title').dataset.auto==='1')){f('k-title').value=sb.title;f('k-title').dataset.auto='1'}showCover();sugg()};
+    const sugg=()=>{
+      const q=normT(f('k-title').value);const sid=f('k-series').value,no=parseInt(f('k-no').value,10);
+      const hits=S.books.filter(b=>b.memberId===S.me&&!b.hidden&&((sid&&sid!=='__new'&&no&&b.seriesId===sid&&+b.seriesNo===no)||(q.length>=2&&normT(b.title).includes(q)))).slice(0,4);
+      f('k-sugg').innerHTML=hits.length?`<p class="note" style="margin:0">이미 내 책장에 있어요! 이 책이면 아래 버튼을 눌러요.</p>`+hits.map(b=>`<div class="li"><div class="mini">${coverHTML(b)}</div><div class="t"><b>${esc(b.title)}</b><span>${seriesOf(b)?esc(seriesOf(b).name)+' '+esc(b.seriesNo||'')+'번 · ':''}${statusLabel(b)}</span></div>${b.status==='done'?'<span class="stamp read">다 읽음</span>':`<button type="button" class="btn sm primary" data-pick="${esc(b.id)}">${b.status==='reading'?'다 읽었어요':'읽는 중으로'}</button>`}</div>`).join(''):'';
+    };
+    f('k-series').addEventListener('change',syncSeries);f('k-no').addEventListener('input',syncSeries);
+    f('k-title').addEventListener('input',()=>{f('k-title').dataset.auto='';sugg()});
+    f('k-sugg').addEventListener('click',async e=>{const x=e.target.closest('[data-pick]');if(!x)return;const b=S.books.find(y=>y.id===x.dataset.pick);if(!b)return;
+      if(b.status==='reading'){Draft.clear();openDone(b.id);return}
+      if(await write(()=>Store.update(base()+'/books/'+b.id,{status:'reading',doneAt:'',updatedAt:new Date().toISOString()}),'읽기 시작!'))closeSheet()});
+    f('k-st').addEventListener('click',e=>{const x=e.target.closest('[data-st]');if(!x)return;status=x.dataset.st;f('k-st').querySelectorAll('[data-st]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.st===status));saveDraft()});
+    f('k-cover').addEventListener('click',()=>{saveDraft();Draft.flush()});
+    f('k-cover').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const r=await compressImage(file);cover=r.data;showCover();saveDraft()}catch(er){toast('사진을 읽지 못했어요.')}});
+    f('k-form').addEventListener('input',saveDraft);f('k-form').addEventListener('change',saveDraft);
+    if(draft){fillFields(root,draft.fields);syncSeries()}
+    f('k-form').addEventListener('submit',async e=>{
+      e.preventDefault();const er=f('k-err');er.hidden=true;const say=t=>{er.textContent=t;er.hidden=false};
+      const title=f('k-title').value.trim();if(!title){say('책 제목을 써 주세요.');f('k-title').focus();return}
+      let sid=f('k-series').value;let sx=null;
+      if(sid==='__new'){const nm=f('k-newname').value.trim();if(!nm){say('새 전집 이름을 써 주세요.');f('k-newname').focus();return}
+        sx=S.series.find(x=>normT(x.name)===normT(nm))||null;sid=sx?.id||''}
+      else if(sid) sx=S.series.find(x=>x.id===sid)||null;
+      let no=parseInt(f('k-no').value,10)||0;
+      const now=new Date().toISOString();
+      f('k-save').disabled=true;
+      if(f('k-series').value==='__new'&&!sx){
+        sid=uid();sx={id:sid,name:f('k-newname').value.trim(),publisher:'',cover:'',memberIds:[S.me],libId:f('k-lib').value,createdAt:now,createdBy:S.me};
+        const d=clone(sx);delete d.id;if(!await write(()=>Store.set(base()+'/series/'+sid,d))){f('k-save').disabled=false;return}
+      }else if(sx&&!(sx.memberIds||[]).includes(S.me)){await write(()=>Store.update(base()+'/series/'+sx.id,{memberIds:[...(sx.memberIds||[]),S.me]}))}
+      if(sid&&!no) no=Math.max(0,...S.books.filter(b=>b.seriesId===sid&&b.memberId===S.me).map(b=>+b.seriesNo||0))+1;
+      const dup=S.books.find(b=>b.memberId===S.me&&((sid&&b.seriesId===sid&&+b.seriesNo===no)||(!sid&&!b.seriesId&&normT(b.title)===normT(title))));
+      if(dup){
+        if(dup.status==='done'){toast('이미 다 읽은 책이에요');closeSheet();return}
+        await write(()=>Store.update(base()+'/books/'+dup.id,{status:'reading',doneAt:'',hidden:false,updatedAt:now}));
+        Draft.clear();if(status==='done')openDone(dup.id);else{toast('이미 있던 책이라 읽는 중으로 바꿨어요');closeSheet()}return;
+      }
+      const sb=sid?S.books.find(b=>b.seriesId===sid&&+b.seriesNo===no):null;
+      const lib=S.libs.find(l=>l.id===f('k-lib').value);
+      const id=uid();
+      const ok=await write(()=>Store.set(base()+'/books/'+id,{title,author:sb?.author||'',illustrator:sb?.illustrator||'',publisher:sb?.publisher||sx?.publisher||'',year:'',
+        libId:lib?.id||'',libName:lib?.name||'',libType:lib?.type||'',location:'',availability:'',callNo:'',regNo:'',cover:cover||safeImg(sb?.cover)||'',
+        status:'reading',doneAt:'',rating:0,memo:'',loan:null,ask:null,cheers:{},hidden:false,seriesId:sid||'',seriesNo:sid?no:'',
+        memberId:S.me,createdAt:now,updatedAt:now,addedBy:S.me,kidAdded:true}));
+      if(!ok){f('k-save').disabled=false;return}
+      Draft.clear();
+      if(status==='done'){for(let i=0;i<20&&!S.books.some(b=>b.id===id);i++)await new Promise(r=>setTimeout(r,100));openDone(id)}
+      else{toast('내 책장에 넣었어요! 지금 읽는 책에 보여요');closeSheet()}
     });
   });
 }
@@ -1392,6 +1469,7 @@ function openMember(id){
   <form class="form" id="m-form">
     <label class="f">이름<input id="m-name" value="${esc(m?.name||'')}" required></label>
     ${parent?`<label class="f">역할<select id="m-role"><option value="kid" ${m?.role!=='parent'?'selected':''}>아이 (자기 책만 봐요)</option><option value="parent" ${m?.role==='parent'?'selected':''}>부모 (모두의 책을 넣고 고쳐요)</option></select></label>`:''}
+    ${parent?`<label class="check" style="background:var(--surface);border-radius:14px;padding:10px 12px"><input type="checkbox" id="m-canadd" ${m?.canAdd?'checked':''}> 스스로 읽는 책 넣기 허용 (아이 프로필에만 적용)</label>`:''}
     <div class="row2"><label class="f">한 달 목표(권)<input id="m-goal" type="number" min="0" max="200" inputmode="numeric" value="${esc(m?.goal??'')}"></label><label class="f">휴대폰 번호(문자용)<input id="m-phone" type="tel" inputmode="tel" value="${esc(m?.phone||'')}" placeholder="010-0000-0000"></label></div>
     <div class="f">색<div class="swatches" id="m-color">${COLORS.map(c=>`<button type="button" style="--c:${c}" data-c="${c}" aria-pressed="${c===color}" aria-label="색 ${c}"></button>`).join('')}</div></div>
     <p class="err" id="m-err" hidden></p>
@@ -1402,7 +1480,7 @@ function openMember(id){
     f('m-color').addEventListener('click',e=>{const x=e.target.closest('[data-c]');if(!x)return;color=x.dataset.c;f('m-color').querySelectorAll('[data-c]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.c===color))});
     f('m-del')?.addEventListener('click',async()=>{const n=S.books.filter(b=>b.memberId===m.id).length;if(n){f('m-err').textContent=`${m.name}의 책이 ${n}권 있어요. 책을 먼저 지우거나 다른 사람에게 옮겨 주세요.`;f('m-err').hidden=false;return}const x=f('m-del');if(!x.dataset.armed){x.dataset.armed='1';x.textContent='한 번 더 누르면 지워져요';return}if(await write(()=>Store.del(base()+'/members/'+m.id),'지웠어요'))openSettings()});
     f('m-form').addEventListener('submit',async e=>{e.preventDefault();const name=f('m-name').value.trim();if(!name)return;
-      const data={...(m?clone(m):{order:S.members.length,createdAt:new Date().toISOString()}),name,role:parent?f('m-role').value:(m?.role||'kid'),goal:Math.max(0,parseInt(f('m-goal').value,10)||0),phone:f('m-phone').value.trim(),color};delete data.id;
+      const data={...(m?clone(m):{order:S.members.length,createdAt:new Date().toISOString()}),name,role:parent?f('m-role').value:(m?.role||'kid'),goal:Math.max(0,parseInt(f('m-goal').value,10)||0),phone:f('m-phone').value.trim(),color,canAdd:parent?!!f('m-canadd')?.checked:!!m?.canAdd};delete data.id;
       if(await write(()=>Store.set(base()+'/members/'+(m?.id||uid()),data),'저장했어요'))openSettings()});
   });
 }
@@ -1416,7 +1494,7 @@ const ACT={
   view:el=>{S.view=el.dataset.id;S.calDay=null;render()},
   filter:el=>{S.filter=el.dataset.id;render()},
   'loan-toggle':()=>{S.loanOpen=!S.loanOpen;try{localStorage.setItem('gbs-loanopen',S.loanOpen?'1':'0')}catch(e){}render()},
-  add:()=>{if(isParent())openBook(null)},
+  add:()=>{if(isParent())openBook(null);else if(canKidAdd())openKidAdd()},
   open:el=>openBook(el.dataset.id),
   ask:el=>openAsk(el.dataset.id,el.dataset.book),
   settings:()=>openSettings(),
